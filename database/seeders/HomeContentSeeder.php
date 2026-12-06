@@ -57,7 +57,7 @@ class HomeContentSeeder extends Seeder
                 'cutout' => $image('hero-person-upper.webp'),
                 'social_proof' => ['text' => 'Built for Instagram, WhatsApp, TikTok & Facebook Messenger'],
                 'channels_label' => 'Works with',
-                'channels' => [['id' => 'instagram', 'label' => 'Instagram'], ['id' => 'whatsapp', 'label' => 'WhatsApp'], ['id' => 'tiktok', 'label' => 'TikTok'], ['id' => 'messenger', 'label' => 'Messenger']],
+                'channels' => [['id' => 'instagram', 'label' => 'Instagram'], ['id' => 'whatsapp', 'label' => 'WhatsApp'], ['id' => 'tiktok', 'label' => 'TikTok'], ['id' => 'messenger', 'label' => 'Facebook Messenger']],
                 'conversations' => [
                     ['id' => 'sara', 'channel' => 'instagram', 'handle' => 'sara.styles', 'initial' => 'S', 'avatar' => $image('avatars/sara.webp'), 'question' => 'How much is this? 😍', 'reply' => 'Hey Sara! Just sent the price to your DMs 💌', 'action' => 'View product'],
                     ['id' => 'omar', 'channel' => 'whatsapp', 'handle' => 'omar.fit', 'initial' => 'O', 'avatar' => $image('avatars/omar.webp'), 'question' => 'Do you ship to Riyadh?', 'reply' => 'Yes! Free delivery across KSA 🚚', 'action' => 'Track order'],
@@ -98,7 +98,7 @@ class HomeContentSeeder extends Seeder
                     'product' => ['heading' => 'Automate every conversation', 'items' => [
                         ['id' => 'instagram', 'title' => 'Instagram', 'desc' => 'Turn comments and DMs into customers', 'channel' => 'instagram', 'url' => '/signup'],
                         ['id' => 'whatsapp', 'title' => 'WhatsApp', 'desc' => 'Answer every chat, day and night', 'channel' => 'whatsapp', 'url' => '/signup'],
-                        ['id' => 'messenger', 'title' => 'Messenger', 'desc' => 'Automate your Facebook Page inbox', 'channel' => 'messenger', 'url' => '/signup'],
+                        ['id' => 'messenger', 'title' => 'Facebook Messenger', 'desc' => 'Automate your Facebook Page inbox', 'channel' => 'messenger', 'url' => '/signup'],
                         ['id' => 'tiktok', 'title' => 'TikTok', 'desc' => 'Turn comments on your videos into orders', 'channel' => 'tiktok', 'url' => '/signup'],
                         ['id' => 'ai', 'title' => 'Blexchat AI', 'desc' => 'Replies that know your catalogue', 'icon' => 'spark', 'url' => '#try-it', 'cta' => 'Try it live'],
                     ]],
@@ -224,7 +224,7 @@ class HomeContentSeeder extends Seeder
                 'microcopy' => 'خطة مجانية · بدون بطاقة ائتمان',
                 'social_proof' => ['text' => 'مصمَّم لـ Instagram وWhatsApp وTikTok وFacebook Messenger'],
                 'channels_label' => 'يعمل مع',
-                'channels' => [['label' => 'إنستغرام'], ['label' => 'واتساب'], ['label' => 'تيك توك'], ['label' => 'ماسنجر']],
+                'channels' => [['label' => 'إنستغرام'], ['label' => 'واتساب'], ['label' => 'تيك توك'], ['label' => 'فيسبوك ماسنجر']],
                 'conversations' => [
                     ['handle' => 'sara.styles', 'initial' => 'س', 'question' => $comments['price'], 'reply' => 'هلا سارة! أرسلنا لك السعر بالخاص 💌', 'action' => 'شوفي المنتج'],
                     ['handle' => 'omar.fit', 'initial' => 'ع', 'question' => $comments['shipping'], 'reply' => 'أكيد! التوصيل مجاني لكل مناطق المملكة 🚚', 'action' => 'تتبّع الطلب'],
@@ -296,7 +296,7 @@ class HomeContentSeeder extends Seeder
                     'product' => ['heading' => 'أتمتة لكل محادثة', 'items' => [
                         ['title' => 'Instagram', 'desc' => 'حوّل التعليقات والرسائل الخاصة إلى عملاء'],
                         ['title' => 'WhatsApp', 'desc' => 'رُدّ على كل محادثة، ليلًا ونهارًا'],
-                        ['title' => 'Messenger', 'desc' => 'أتمتة صندوق الوارد لصفحتك على Facebook'],
+                        ['title' => 'Facebook Messenger', 'desc' => 'أتمتة صندوق الوارد لصفحتك على Facebook'],
                         ['title' => 'TikTok', 'desc' => 'حوّل التعليقات على فيديوهاتك إلى طلبات'],
                         ['title' => 'Blexchat AI', 'desc' => 'ردود تعرف كتالوج منتجاتك', 'cta' => 'جرّبه مباشرة'],
                     ]],

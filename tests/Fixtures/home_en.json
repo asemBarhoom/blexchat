@@ -83,7 +83,7 @@
                 },
                 {
                     "id": "messenger",
-                    "label": "Messenger"
+                    "label": "Facebook Messenger"
                 }
             ],
             "conversations": [
@@ -758,7 +758,7 @@
                     {
                         "id": "messenger",
                         "channel": "messenger",
-                        "title": "Messenger",
+                        "title": "Facebook Messenger",
                         "desc": "Automate your Facebook Page inbox",
                         "to": "/signup"
                     },

@@ -189,6 +189,31 @@ it('gives hero channels their brand mark and claims no partnership', function ()
         ->assertJsonMissingPath('data.sections.0.partners');
 });
 
+it('renames Messenger to Facebook Messenger in the Product menu and the hero strip, leaving a name the admin rewrote', function () {
+    $this->seed(HomeContentSeeder::class);
+    $hero = HomeBlock::where('key', 'hero')->sole();
+    $texts = $hero->getTranslations('texts');
+    $texts['en']['channels'][3]['label'] = 'Messenger';
+    $texts['ar']['channels'][3]['label'] = 'ماسنجر';
+    $hero->replaceTranslations('texts', $texts)->save();
+    $navigation = HomeBlock::where('key', 'navigation')->sole();
+    $texts = $navigation->getTranslations('texts');
+    $texts['en']['menus']['product']['items'][2]['title'] = 'Messenger';
+    $texts['ar']['menus']['product']['items'][2]['title'] = 'ماسنجر فيسبوك';
+    $navigation->replaceTranslations('texts', $texts)->save();
+
+    $migration = require database_path('migrations/2026_12_06_173825_name_facebook_messenger_in_product_menu_and_hero.php');
+    $migration->up();
+    $migration->up();
+
+    $this->getJson('/api/v1/home')
+        ->assertJsonPath('data.sections.0.channels.3', ['id' => 'messenger', 'label' => 'Facebook Messenger'])
+        ->assertJsonPath('data.navigation.menus.product.items.2.title', 'Facebook Messenger');
+    $this->getJson('/api/v1/home?lang=ar')
+        ->assertJsonPath('data.sections.0.channels.3.label', 'فيسبوك ماسنجر')
+        ->assertJsonPath('data.navigation.menus.product.items.2.title', 'ماسنجر فيسبوك');
+});
+
 it('returns a 404 before the homepage content is seeded', function () {
     $this->getJson('/api/v1/home')->assertNotFound();
 });
