@@ -214,6 +214,21 @@ it('renames Messenger to Facebook Messenger in the Product menu and the hero str
         ->assertJsonPath('data.navigation.menus.product.items.2.title', 'ماسنجر فيسبوك');
 });
 
+it('puts a product in the stories slide instead of the seeded portrait, and keeps a photo the admin uploaded', function (?string $uploaded) {
+    $this->seed(HomeContentSeeder::class);
+    $features = HomeBlock::where('key', 'features')->sole();
+    $settings = $features->settings;
+    $settings['slides'][2]['scene']['photo'] = $uploaded ?? 'marketing/home/scenes/lina.webp';
+    $features->forceFill(['settings' => $settings])->save();
+
+    $migration = require database_path('migrations/2026_12_06_174131_replace_stories_slide_photo_with_a_product.php');
+    $migration->up();
+
+    $this->getJson('/api/v1/home')
+        ->assertJsonPath('data.sections.3.slides.2.id', 'stories')
+        ->assertJsonPath('data.sections.3.slides.2.scene.photo', url('storage/'.($uploaded ?? 'marketing/home/scenes/story-product.webp')));
+})->with(['the seeded portrait' => [null], 'an uploaded photo' => ['marketing/home/uploads/our-story.webp']]);
+
 it('returns a 404 before the homepage content is seeded', function () {
     $this->getJson('/api/v1/home')->assertNotFound();
 });
