@@ -112,6 +112,44 @@ it('answers a new TikTok comment publicly, sends no private message, and leaves 
         && $request->data() === ['business_id' => 'tt-open-id', 'video_id' => '7203946942097902849', 'comment_id' => '7247303576418566913', 'text' => 'Message us “price” and we’ll send it 💌']);
 });
 
+it('renews TikTok tokens before they end and flags a channel whose refresh token TikTok refuses', function () {
+    $this->channel->update(['refresh_token' => 'tt-refresh', 'token_expires_at' => now()->addHour()]);
+    $revoked = Channel::factory()->for($this->owner)->create(['platform' => 'tiktok', 'account_id' => 'tt-open-id-2', 'access_token' => 'tt-old-2', 'refresh_token' => 'tt-revoked', 'token_expires_at' => now()->addHour(), 'status' => 'active']);
+    $outage = Channel::factory()->for($this->owner)->create(['platform' => 'tiktok', 'account_id' => 'tt-open-id-3', 'access_token' => 'tt-old-3', 'refresh_token' => 'tt-outage', 'token_expires_at' => now()->addHour(), 'status' => 'active']);
+    $fresh = Channel::factory()->for($this->owner)->create(['platform' => 'tiktok', 'account_id' => 'tt-open-id-4', 'access_token' => 'tt-fresh', 'refresh_token' => 'tt-refresh-4', 'token_expires_at' => now()->addHours(20), 'status' => 'active']);
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/tt_user/oauth2/refresh_token/' => fn (Request $request) => match ($request['refresh_token']) {
+        'tt-revoked' => Http::response(['code' => 40104, 'message' => 'Invalid refresh token', 'data' => []]),
+        'tt-outage' => Http::response('Service Unavailable', 503),
+        default => Http::response(['code' => 0, 'message' => 'OK', 'data' => ['access_token' => 'tt-renewed', 'refresh_token' => 'tt-refresh-new', 'expires_in' => 86400]]),
+    }]);
+
+    $this->artisan('tiktok:refresh-tokens')->assertSuccessful();
+
+    expect($this->channel->fresh())
+        ->access_token->toBe('tt-renewed')
+        ->refresh_token->toBe('tt-refresh-new')
+        ->needsReconnect()->toBeFalse()
+        ->and($revoked->fresh()->status)->toBe('expired')
+        ->and($outage->fresh()->only('status', 'access_token'))->toBe(['status' => 'active', 'access_token' => 'tt-old-3'])
+        ->and($fresh->fresh()->access_token)->toBe('tt-fresh');
+});
+
+it('flags the channel when the token it needs to answer cannot be renewed', function () {
+    $this->channel->update(['refresh_token' => 'tt-revoked', 'token_expires_at' => now()->addMinute()]);
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/tt_user/oauth2/refresh_token/' => Http::response(['code' => 40104, 'message' => 'Invalid refresh token', 'data' => []])]);
+    Automation::factory()->for($this->owner)->for($this->channel)->create([
+        'trigger_type' => 'dm_keyword',
+        'keywords' => ['price'],
+        'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.']],
+    ]);
+
+    ($this->webhook)('im_receive_msg', ($this->message)('What is the price?'))->assertOk();
+
+    expect($this->channel->fresh()->status)->toBe('expired')
+        ->and(Message::where('direction', 'outbound')->exists())->toBeFalse();
+    Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), 'business/message/send/'));
+});
+
 it('subscribes the app’s message and comment webhooks to this API', function () {
     Http::fake(['business-api.tiktok.com/open_api/v1.3/business/webhook/update/' => Http::response(['code' => 0, 'message' => 'OK', 'data' => []])]);
 

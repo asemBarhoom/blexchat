@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('instagram:refresh-tokens')->daily()->onOneServer();
+        // A TikTok access token lasts a day: renewed each hour when it ends within two.
+        $schedule->command('tiktok:refresh-tokens')->hourly()->onOneServer();
         // Empties the Trash of automations past Automation::TRASH_DAYS
         $schedule->command('model:prune')->daily()->onOneServer();
         $schedule->command('conversations:send-reminders')->everyMinute()->onOneServer()->withoutOverlapping();

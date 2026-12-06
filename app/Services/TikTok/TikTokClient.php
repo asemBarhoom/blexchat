@@ -172,12 +172,32 @@ class TikTokClient
             return (string) $channel->access_token;
         }
 
-        $token = $this->data($this->http()->post('tt_user/oauth2/refresh_token/', [
-            'client_id' => config('services.tiktok.client_id'),
-            'client_secret' => config('services.tiktok.client_secret'),
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $channel->refresh_token,
-        ]));
+        return $this->renewToken($channel);
+    }
+
+    /**
+     * Trades the channel's refresh token for a new access token (a day) and refresh token (a year).
+     * When TikTok refuses the refresh token, revoked or run out, the channel is marked expired so its
+     * owner is asked to connect it again; a TikTok outage or a lost connection leaves it as it is.
+     *
+     * @throws RequestException|ConnectionException
+     */
+    public function renewToken(Channel $channel): string
+    {
+        try {
+            $token = $this->data($this->http()->post('tt_user/oauth2/refresh_token/', [
+                'client_id' => config('services.tiktok.client_id'),
+                'client_secret' => config('services.tiktok.client_secret'),
+                'grant_type' => 'refresh_token',
+                'refresh_token' => $channel->refresh_token,
+            ]));
+        } catch (RequestException $exception) {
+            if (! $exception->response->serverError() && $exception->response->status() !== 429) {
+                $channel->update(['status' => 'expired']);
+            }
+
+            throw $exception;
+        }
 
         $channel->update([
             'access_token' => $token['access_token'],
