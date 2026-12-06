@@ -16,6 +16,7 @@ use App\Services\Channels\ChannelOAuthProvider;
 use App\Services\Channels\MessagingClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -73,7 +74,7 @@ class AutomationRunner
                     return;
                 }
 
-                $action = $asksToFollow ? $this->followAsk($automation) : $this->withLinkToken($action);
+                $action = $asksToFollow ? $this->followAsk($automation) : $this->withLinkInText($this->withLinkToken($action));
                 $action = $this->withBranding($channel, $action);
                 $messageId = $this->sendPrivateReply($channel, $comment->platform_comment_id, $action);
                 $conversation = Conversation::firstOrCreate(
@@ -279,7 +280,7 @@ class AutomationRunner
             }
 
             $this->attempt($automation, $action, function () use ($channel, $conversation, $automation, $action, &$dm): void {
-                $action = $this->withLinkToken($action);
+                $action = $this->withLinkInText($this->withLinkToken($action));
                 $action = $this->withBranding($channel, $action);
                 $messageId = $this->sendMessage($channel, $conversation->recipientId(), $action);
                 $dm = $this->record($conversation, $automation, $action, $messageId);
@@ -520,6 +521,22 @@ class AutomationRunner
         }
 
         return [...$action, 'link_token' => Str::random(32)];
+    }
+
+    /**
+     * A link with no button to carry it (TikTok's messages have none) goes at the end of the text,
+     * so the message sent and the one in the inbox both show it.
+     *
+     * @param  array<string, mixed>  $action
+     * @return array<string, mixed>
+     */
+    private function withLinkInText(array $action): array
+    {
+        if (filled($action['button_label'] ?? null) || blank($action['button_url'] ?? null)) {
+            return $action;
+        }
+
+        return [...Arr::except($action, 'button_url'), 'message' => rtrim((string) ($action['message'] ?? ''))."\n\n".$action['button_url']];
     }
 
     /**

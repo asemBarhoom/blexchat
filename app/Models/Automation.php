@@ -105,12 +105,15 @@ class Automation extends Model
             $actions[] = ['type' => 'reply_comment', 'message' => $answers['public_reply_text']];
         }
 
-        $actions[] = array_filter([
-            'type' => filled($linkUrl) && filled($answers['dm_button'] ?? null) ? 'send_dm_with_button' : 'send_dm',
-            'message' => $answers['dm_text'],
-            'button_label' => $answers['dm_button'] ?? null,
-            'button_url' => $linkUrl,
-        ], fn (mixed $value): bool => filled($value));
+        // A TikTok comment automation has no DM: a comment there cannot open a private conversation.
+        if (filled($answers['dm_text'] ?? null)) {
+            $actions[] = array_filter([
+                'type' => filled($linkUrl) && filled($answers['dm_button'] ?? null) ? 'send_dm_with_button' : 'send_dm',
+                'message' => $answers['dm_text'],
+                'button_label' => $answers['dm_button'] ?? null,
+                'button_url' => $linkUrl,
+            ], fn (mixed $value): bool => filled($value));
+        }
 
         $extras = [];
         foreach (self::EXTRAS as $switch => $fields) {

@@ -60,6 +60,20 @@ it('puts a TikTok message in the inbox once, however often TikTok delivers it, a
         && $request['business_id'] === 'tt-open-id' && $request['recipient'] === 'tt-conversation-1' && str_starts_with($request['text']['body'], 'Here is the price list.'));
 });
 
+it('sends an automation’s link at the end of the TikTok message, which has no buttons', function () {
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/business/message/send/' => Http::response(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-1']]])]);
+    Automation::factory()->for($this->owner)->for($this->channel)->create([
+        'trigger_type' => 'dm_keyword',
+        'keywords' => ['price'],
+        'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.', 'button_url' => 'https://nourboutique.com/prices']],
+    ]);
+
+    ($this->webhook)('im_receive_msg', ($this->message)('What is the price?'))->assertOk();
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request['text']['body'], "Here is the price list.\n\nhttps://nourboutique.com/prices"));
+    expect(Message::where('direction', 'outbound')->sole()->content)->toStartWith("Here is the price list.\n\nhttps://nourboutique.com/prices");
+});
+
 it('leaves the account’s own messages, echoed back by TikTok, out of the inbox', function () {
     ($this->webhook)('im_receive_msg', ($this->message)('Thanks for your order!', role: 'business_account'))->assertOk();
 

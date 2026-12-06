@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Api\Automation;
 
 use App\Models\Automation;
+use App\Models\Channel;
+use App\Services\Channels\ChannelOAuthProvider;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -30,6 +32,11 @@ abstract class WizardAutomationRequest extends FormRequest
     {
         $kind = $this->input('kind');
         $isOn = fn (string $switch): bool => $this->boolean($switch);
+        $platform = $this->channelPlatform();
+        // TikTok's messages carry no buttons: a link goes at the end of the text, with no label.
+        $linkNeedsButton = $platform !== 'tiktok';
+        // Where a comment cannot open a private conversation (TikTok), a comment automation answers publicly only.
+        $answersPubliclyOnly = $kind === 'comment' && $platform !== null && ! ChannelOAuthProvider::commentDmAvailable($platform);
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
@@ -43,11 +50,11 @@ abstract class WizardAutomationRequest extends FormRequest
             'trigger' => ['required', 'string', Rule::in(['words', 'any'])],
             'words' => [Rule::excludeIf($this->input('trigger') !== 'words'), 'required', 'array', 'min:1', 'max:20'],
             'words.*' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
-            'public_reply' => [Rule::excludeIf($kind !== 'comment'), 'boolean'],
+            'public_reply' => [Rule::excludeIf($kind !== 'comment'), 'boolean', ...($answersPubliclyOnly ? ['accepted'] : [])],
             'public_reply_text' => [Rule::excludeIf($kind !== 'comment' || ! $isOn('public_reply')), 'required', 'string', 'max:300'],
-            'dm_text' => ['required', 'string', 'max:640'],
-            'dm_button' => ['nullable', 'string', 'max:20', 'required_with:link_url'],
-            'link_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
+            'dm_text' => [Rule::excludeIf($answersPubliclyOnly), 'required', 'string', 'max:640'],
+            'dm_button' => [Rule::excludeIf($answersPubliclyOnly), 'nullable', 'string', 'max:20', ...($linkNeedsButton ? ['required_with:link_url'] : [])],
+            'link_url' => [Rule::excludeIf($answersPubliclyOnly), 'nullable', 'string', 'url:http,https', 'max:2048'],
             'follow_up_after' => [Rule::excludeIf(! $isOn('follow_up')), 'required', 'string', Rule::in(Automation::FOLLOW_UP_AFTER)],
         ];
 
@@ -99,6 +106,14 @@ abstract class WizardAutomationRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * The platform of the chosen channel, when it is the owner's.
+     */
+    private function channelPlatform(): ?string
+    {
+        return Channel::query()->whereKey($this->integer('channel_id'))->where('user_id', $this->user()->id)->value('platform');
     }
 
     /**

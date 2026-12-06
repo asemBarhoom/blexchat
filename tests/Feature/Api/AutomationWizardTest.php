@@ -284,6 +284,34 @@ describe('POST /api/v1/automations/wizard', function () {
             ->actions->toBe([['type' => 'send_dm', 'message' => 'هلا والله! 👋 هذا كتالوج الموسم كامل:', 'button_label' => 'افتحي الكتالوج']]);
     });
 
+    it('saves a TikTok comment automation that only replies publicly, since TikTok opens no DM from a comment', function () {
+        config(['services.tiktok.client_id' => 'tiktok-app-id', 'services.tiktok.client_secret' => 'tiktok-secret', 'services.tiktok.auth_url' => 'https://www.tiktok.com/v2/auth/authorize?client_key=tiktok-app-id']);
+        $tikTok = Channel::factory()->create(['user_id' => $this->owner->id, 'workspace_id' => $this->owner->workspaces()->first()->id, 'platform' => 'tiktok', 'status' => 'active']);
+        $answers = wizardAnswers(['channel_id' => $tikTok->id, 'post_id' => Post::factory()->create(['channel_id' => $tikTok->id])->id, 'dm_text' => '', 'dm_button' => null, 'link_url' => '']);
+
+        $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/automations/wizard', [...$answers, 'public_reply' => false])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['public_reply']);
+
+        $this->postJson('/api/v1/automations/wizard', $answers)->assertCreated();
+
+        expect(Automation::sole()->actions)->toBe([['type' => 'reply_comment', 'message' => 'أرسلنا لك التفاصيل بالخاص 💌']]);
+    });
+
+    it('takes a link without a button on TikTok, whose messages have none, and still asks for one elsewhere', function () {
+        config(['services.tiktok.client_id' => 'tiktok-app-id', 'services.tiktok.client_secret' => 'tiktok-secret', 'services.tiktok.auth_url' => 'https://www.tiktok.com/v2/auth/authorize?client_key=tiktok-app-id']);
+        $tikTok = Channel::factory()->create(['user_id' => $this->owner->id, 'workspace_id' => $this->owner->workspaces()->first()->id, 'platform' => 'tiktok', 'status' => 'active']);
+        $answers = wizardAnswers(['kind' => 'dm', 'dm_button' => null]);
+
+        $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/automations/wizard', $answers)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['dm_button']);
+
+        $this->postJson('/api/v1/automations/wizard', [...$answers, 'channel_id' => $tikTok->id])->assertCreated();
+
+        expect(Automation::sole()->actions)->toBe([['type' => 'send_dm', 'message' => 'هلا والله! 👋 هذا كتالوج الموسم كامل:', 'button_url' => 'https://nourboutique.com/abaya-winter']]);
+    });
+
     it('validates the answers', function (array $overrides, string $error) {
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/automations/wizard', wizardAnswers($overrides))
             ->assertUnprocessable()

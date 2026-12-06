@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'channel', type: 'string', example: 'instagram', description: 'channel_disconnected or channel_not_live: the platform affected'),
     new OA\Property(property: 'limit', type: 'integer', example: 3, description: 'live_limit only: how many may be live on the plan'),
 ])]
-#[OA\Schema(schema: 'WizardAnswers', required: ['name', 'channel_id', 'kind', 'trigger', 'dm_text'], properties: [
+#[OA\Schema(schema: 'WizardAnswers', required: ['name', 'channel_id', 'kind', 'trigger'], properties: [
     new OA\Property(property: 'name', type: 'string', maxLength: 255, example: 'Comment a word → send the catalogue', description: 'The automation’s name in the list: the template’s or the starter’s name'),
     new OA\Property(property: 'channel_id', type: 'integer', description: 'One of the owner’s channels. Fixed once saved: ignored on an edit'),
     new OA\Property(property: 'kind', type: 'string', enum: ['comment', 'story', 'dm'], description: 'Fixed once saved: ignored on an edit'),
@@ -33,11 +33,11 @@ use OpenApi\Attributes as OA;
     new OA\Property(property: 'post_id', type: 'integer', description: 'With post_mode specific: a post of the channel, from GET /api/v1/channels/{channel}/posts'),
     new OA\Property(property: 'trigger', type: 'string', enum: ['words', 'any']),
     new OA\Property(property: 'words', type: 'array', maxItems: 20, items: new OA\Items(type: 'string', maxLength: 100), example: ['السعر'], description: 'With trigger words: at least one'),
-    new OA\Property(property: 'public_reply', type: 'boolean', description: 'Comment only: reply publicly under the comment'),
+    new OA\Property(property: 'public_reply', type: 'boolean', description: 'Comment only: reply publicly under the comment. Must be true on a channel whose comment_dm_available is false (TikTok)'),
     new OA\Property(property: 'public_reply_text', type: 'string', maxLength: 300, example: 'أرسلنا لك التفاصيل بالخاص 💌', description: 'Required with public_reply'),
-    new OA\Property(property: 'dm_text', type: 'string', maxLength: 640),
-    new OA\Property(property: 'dm_button', type: 'string', maxLength: 20, nullable: true, description: 'Required with link_url; without a link no button is sent'),
-    new OA\Property(property: 'link_url', type: 'string', format: 'uri', nullable: true, example: 'https://nourboutique.com/abaya-winter'),
+    new OA\Property(property: 'dm_text', type: 'string', maxLength: 640, description: 'Required, except in a comment automation on a channel whose comment_dm_available is false (TikTok): that one has no DM, and dm_text, dm_button and link_url are ignored'),
+    new OA\Property(property: 'dm_button', type: 'string', maxLength: 20, nullable: true, description: 'Required with link_url, except on TikTok, whose messages have no buttons; without a link no button is sent'),
+    new OA\Property(property: 'link_url', type: 'string', format: 'uri', nullable: true, example: 'https://nourboutique.com/abaya-winter', description: 'On TikTok, sent at the end of the message text'),
     new OA\Property(property: 'ask_follow', type: 'boolean', description: 'Paid extra'),
     new OA\Property(property: 'follow_text', type: 'string', maxLength: 640, description: 'Required with ask_follow'),
     new OA\Property(property: 'follow_button', type: 'string', maxLength: 20, description: 'Required with ask_follow'),

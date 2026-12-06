@@ -6885,8 +6885,7 @@
                     "name",
                     "channel_id",
                     "kind",
-                    "trigger",
-                    "dm_text"
+                    "trigger"
                 ],
                 "properties": {
                     "name": {
@@ -6947,7 +6946,7 @@
                         "maxItems": 20
                     },
                     "public_reply": {
-                        "description": "Comment only: reply publicly under the comment",
+                        "description": "Comment only: reply publicly under the comment. Must be true on a channel whose comment_dm_available is false (TikTok)",
                         "type": "boolean"
                     },
                     "public_reply_text": {
@@ -6957,16 +6956,18 @@
                         "maxLength": 300
                     },
                     "dm_text": {
+                        "description": "Required, except in a comment automation on a channel whose comment_dm_available is false (TikTok): that one has no DM, and dm_text, dm_button and link_url are ignored",
                         "type": "string",
                         "maxLength": 640
                     },
                     "dm_button": {
-                        "description": "Required with link_url; without a link no button is sent",
+                        "description": "Required with link_url, except on TikTok, whose messages have no buttons; without a link no button is sent",
                         "type": "string",
                         "nullable": true,
                         "maxLength": 20
                     },
                     "link_url": {
+                        "description": "On TikTok, sent at the end of the message text",
                         "type": "string",
                         "format": "uri",
                         "example": "https://nourboutique.com/abaya-winter",
