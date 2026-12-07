@@ -148,11 +148,14 @@ class SolutionResource extends Resource
             ]),
 
             Section::make(__('admin/solutions.how_it_works'))->schema([
+                // The page draws exactly three steps: any other count would show its built-in ones instead.
                 Repeater::make('steps')->hiddenLabel()
                     ->relationship()
                     ->orderColumn('sort')
                     ->reorderable()
-                    ->minItems(1)
+                    ->minItems(3)
+                    ->maxItems(3)
+                    ->defaultItems(3)
                     ->addActionLabel(__('admin/common.add_step'))
                     ->schema([Translations::input('text', __('admin/solutions.step'))]),
             ]),

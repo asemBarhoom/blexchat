@@ -54,7 +54,7 @@ it('creates a page without a card, with its automations, steps and questions', f
             'avatar_text_color' => '#ffffff',
             'active' => true,
             'automations' => solutionAutomationsForm(),
-            'steps' => [['text' => ['en' => 'Connect.', 'ar' => 'اربط.']], ['text' => ['en' => 'Go live.']]],
+            'steps' => [['text' => ['en' => 'Connect.', 'ar' => 'اربط.']], ['text' => ['en' => 'Pick a post.']], ['text' => ['en' => 'Go live.']]],
             'faqItems' => [['question' => ['en' => 'Is it hard?'], 'answer' => ['en' => 'No.']]],
         ])
         ->call('create')
@@ -69,18 +69,24 @@ it('creates a page without a card, with its automations, steps and questions', f
         ->assertJsonPath('data.name', 'النوادي الرياضية')
         ->assertJsonPath('data.tone', 'brand-ink')
         ->assertJsonPath('data.automations.2.title', 'أتمتة 3')
-        ->assertJsonPath('data.steps', ['اربط.', 'Go live.'])
+        ->assertJsonPath('data.steps', ['اربط.', 'Pick a post.', 'Go live.'])
         ->assertJsonPath('data.faq.0.a', 'No.');
 });
 
-it('refuses fewer than three automations, a long button and a slug a card already has', function () {
+it('refuses other than three automations and steps, a long button and a slug a card already has', function () {
     $automations = solutionAutomationsForm();
     $automations[0]['button'] = str_repeat('ز', 21);
+    $step = ['text' => ['en' => 'A step.']];
 
     Livewire::test(CreateSolution::class)
-        ->fillForm(['slug' => 'clinics', 'automations' => array_slice($automations, 0, 2)])
+        ->fillForm(['slug' => 'clinics', 'automations' => array_slice($automations, 0, 2), 'steps' => [$step, $step]])
         ->call('create')
-        ->assertHasFormErrors(['slug' => 'not_in', 'automations' => 'min']);
+        ->assertHasFormErrors(['slug' => 'not_in', 'automations' => 'min', 'steps' => 'min']);
+
+    Livewire::test(CreateSolution::class)
+        ->fillForm(['steps' => [$step, $step, $step, $step]])
+        ->call('create')
+        ->assertHasFormErrors(['steps' => 'max']);
 
     Livewire::test(CreateSolution::class)
         ->fillForm(['automations' => $automations])
