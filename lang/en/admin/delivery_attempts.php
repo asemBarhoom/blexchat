@@ -8,6 +8,7 @@ return [
     'details' => 'Attempt details',
     'error_channel_not_live' => 'The channel cannot send yet',
     'error_message' => 'Error message',
+    'error_outside_window' => 'Outside the platform’s messaging window',
     'error_provider_error' => 'The platform refused the send',
     'failed' => 'Failed',
     'failure' => 'Failure reason',

@@ -275,6 +275,7 @@ class MessageDeliveryAttemptResource extends Resource
         return [
             'provider_error' => __('admin/delivery_attempts.error_provider_error'),
             'channel_not_live' => __('admin/delivery_attempts.error_channel_not_live'),
+            'outside_window' => __('admin/delivery_attempts.error_outside_window'),
         ];
     }
 

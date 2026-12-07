@@ -267,3 +267,18 @@ it('says plainly when Meta refuses a reply outside the 24-hour window', function
     'messenger' => ['messenger', ['message' => 'This message is sent outside of allowed window.', 'code' => 10, 'error_subcode' => 2018278]],
     'whatsapp' => ['whatsapp', ['message' => 'Re-engagement message', 'code' => 131047]],
 ]);
+
+it('says plainly when TikTok refuses a message past its 10-in-48-hours limit', function () {
+    Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 40064, 'message' => 'The message is blocked due to limitation of direct message rules.', 'data' => []])]);
+    $channel = Channel::factory()->for($this->owner)->create(['platform' => 'tiktok', 'account_id' => 'tt-open-id', 'access_token' => 'tt-access', 'token_expires_at' => now()->addDay(), 'status' => 'active']);
+    $conversation = Conversation::factory()->for($channel)->create();
+
+    $this->actingAs($this->owner)
+        ->postJson("/api/v1/conversations/{$conversation->id}/messages", ['type' => 'text', 'content' => 'Hi'])
+        ->assertStatus(502)
+        ->assertJsonPath('code', 'outside_window')
+        ->assertJsonPath('retryable', false)
+        ->assertJsonPath('message', __('channels.outside_window_tiktok', ['platform' => 'TikTok']));
+
+    expect(MessageDeliveryAttempt::where('conversation_id', $conversation->id)->sole()->error_code)->toBe('outside_window');
+});

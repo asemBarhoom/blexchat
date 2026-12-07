@@ -261,7 +261,7 @@ class ConversationController extends Controller
                 return response()->json([
                     'message' => __(match (DeliveryFailure::code($exception)) {
                         'channel_not_live' => 'channels.not_live',
-                        'outside_window' => 'channels.outside_window',
+                        'outside_window' => $conversation->channel->platform === 'tiktok' ? 'channels.outside_window_tiktok' : 'channels.outside_window',
                         default => 'channels.not_delivered',
                     }, ['platform' => __("channels.platforms.{$conversation->channel->platform}")]),
                     'code' => match (DeliveryFailure::code($exception)) {

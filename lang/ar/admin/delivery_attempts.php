@@ -8,6 +8,7 @@ return [
     'details' => 'معلومات المحاولة',
     'error_channel_not_live' => 'القناة لا ترسل بعد',
     'error_message' => 'رسالة الخطأ',
+    'error_outside_window' => 'خارج مهلة الرسائل على المنصة',
     'error_provider_error' => 'رفضت المنصة الإرسال',
     'failed' => 'فشلت',
     'failure' => 'سبب الفشل',

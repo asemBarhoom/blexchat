@@ -18,6 +18,12 @@ class DeliveryFailure
 
     private const OUTSIDE_WINDOW_CODES = [131047];
 
+    /**
+     * TikTok refuses a message its direct-message rules block (return code 40064): more than 10 messages
+     * within 48 hours of the person's last message, or a private reply to a comment past its conditions.
+     */
+    private const TIKTOK_OUTSIDE_WINDOW_CODES = [40064];
+
     public static function code(Throwable $exception): string
     {
         return match (true) {
@@ -49,6 +55,7 @@ class DeliveryFailure
         $error = (array) $exception->response->json('error', []);
 
         return in_array((int) ($error['error_subcode'] ?? 0), self::OUTSIDE_WINDOW_SUBCODES, true)
-            || in_array((int) ($error['code'] ?? 0), self::OUTSIDE_WINDOW_CODES, true);
+            || in_array((int) ($error['code'] ?? 0), self::OUTSIDE_WINDOW_CODES, true)
+            || in_array((int) $exception->response->json('code', 0), self::TIKTOK_OUTSIDE_WINDOW_CODES, true);
     }
 }
