@@ -22,7 +22,7 @@ class MessageDeliveryAttemptController extends Controller
         responses: [
             new OA\Response(response: 200, description: 'Sent, or already sent; `data` has `attempt_id`, `status`, `attempts`, `platform_message_id` and, on the send that went through, `message`'),
             new OA\Response(response: 403, description: 'The conversation belongs to another account'),
-            new OA\Response(response: 502, description: 'Delivery failed again; `code` is `channel_not_live` or `provider_error`, with `retryable`, `attempt_id` and `attempts`'),
+            new OA\Response(response: 502, description: 'Delivery failed again; `code` is `channel_not_live`, `outside_window` (the platform no longer accepts replies to this person for now) or `provider_error`, with `retryable`, `attempt_id` and `attempts`'),
         ]
     )]
     public function retry(Request $request, MessageDeliveryAttempt $attempt, DeliveryRetrier $retrier): JsonResponse
@@ -39,10 +39,17 @@ class MessageDeliveryAttemptController extends Controller
         }
 
         if (! $result->sent) {
+            $platform = $conversation->channel->platform;
+
             return response()->json([
-                'message' => $result->errorCode === 'channel_not_live' ? __('channels.not_live', ['platform' => __("channels.platforms.{$conversation->channel->platform}")]) : __('channels.delivery_failed_again'),
+                'message' => __(match ($result->errorCode) {
+                    'channel_not_live' => 'channels.not_live',
+                    'outside_window' => $platform === 'tiktok' ? 'channels.outside_window_tiktok' : 'channels.outside_window',
+                    default => 'channels.delivery_failed_again',
+                }, ['platform' => __("channels.platforms.{$platform}")]),
                 'code' => $result->errorCode,
-                'retryable' => $result->errorCode !== 'channel_not_live',
+                // Neither a channel that cannot send yet nor the platform's window opens by trying again.
+                'retryable' => ! in_array($result->errorCode, ['channel_not_live', 'outside_window'], true),
                 'attempt_id' => $attempt->id,
                 'attempts' => $attempt->attempts,
             ], 502);
