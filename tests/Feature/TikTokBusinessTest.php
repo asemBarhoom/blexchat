@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
@@ -73,6 +74,54 @@ it('sends an automation’s link at the end of the TikTok message, which has no 
     Http::assertSent(fn (Request $request): bool => str_starts_with($request['text']['body'], "Here is the price list.\n\nhttps://nourboutique.com/prices"));
     expect(Message::where('direction', 'outbound')->sole()->content)->toStartWith("Here is the price list.\n\nhttps://nourboutique.com/prices");
 });
+
+it('asks to follow first on a TikTok button card, and the tap carries on to the DM', function () {
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/business/message/send/' => Http::sequence()
+        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-1']]])
+        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-2']]])]);
+    Automation::factory()->for($this->owner)->for($this->channel)->create([
+        'trigger_type' => 'dm_keyword',
+        'keywords' => ['price'],
+        'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.']],
+        'extras' => ['ask_follow' => true, 'follow_text' => 'Follow us to get the price', 'follow_button' => 'I followed ✅'],
+    ]);
+
+    ($this->webhook)('im_receive_msg', ($this->message)('What is the price?'))->assertOk();
+    // Tapping the button sends its title as their message.
+    ($this->webhook)('im_receive_msg', ($this->message)('I followed ✅', 'tt-msg-in-2'))->assertOk();
+
+    expect(Http::recorded()->map(fn (array $sent): array => Arr::only($sent[0]->data(), ['message_type', 'template', 'text']))->all())->toBe([
+        ['message_type' => 'TEMPLATE', 'template' => ['type' => 'QA_BUTTON_CARD', 'title' => 'Follow us to get the price', 'buttons' => [['type' => 'REPLY', 'title' => 'I followed ✅', 'id' => 'BLEXCHAT_FOLLOWED']]]],
+        ['message_type' => 'TEXT', 'text' => ['body' => 'Here is the price list.']],
+    ]);
+});
+
+it('sends a follow ask too long for the card first, then the card asks with the button', function (array $cardAnswer) {
+    $followText = "Before I send the link, follow me so you don't miss what's next 💜";
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/business/message/send/' => Http::sequence()
+        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-1']]])
+        ->push($cardAnswer)]);
+    Automation::factory()->for($this->owner)->for($this->channel)->create([
+        'trigger_type' => 'dm_keyword',
+        'keywords' => ['price'],
+        'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.']],
+        'extras' => ['ask_follow' => true, 'follow_text' => $followText, 'follow_button' => 'I followed ✅'],
+    ]);
+
+    ($this->webhook)('im_receive_msg', ($this->message)('What is the price?'))->assertOk();
+
+    expect(Http::recorded()->map(fn (array $sent): array => Arr::only($sent[0]->data(), ['message_type', 'template', 'text']))->all())->toBe([
+        ['message_type' => 'TEXT', 'text' => ['body' => $followText]],
+        ['message_type' => 'TEMPLATE', 'template' => ['type' => 'QA_BUTTON_CARD', 'title' => __('inbox.follow_card_question'), 'buttons' => [['type' => 'REPLY', 'title' => 'I followed ✅', 'id' => 'BLEXCHAT_FOLLOWED']]]],
+    ]);
+    // The card is only a shortcut: refused, the ask still went out and any reply carries on.
+    $conversation = Conversation::where('channel_id', $this->channel->id)->sole();
+    expect($conversation->awaiting)->toBe('follow')
+        ->and($conversation->messages()->where('direction', 'outbound')->sole()->only('content', 'platform_message_id'))->toBe(['content' => $followText, 'platform_message_id' => 'tt-msg-out-1']);
+})->with([
+    'card sent' => [['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-2']]]],
+    'card refused' => [['code' => 40002, 'message' => 'Invalid parameter', 'data' => []]],
+]);
 
 it('leaves the account’s own messages, echoed back by TikTok, out of the inbox', function () {
     ($this->webhook)('im_receive_msg', ($this->message)('Thanks for your order!', role: 'business_account'))->assertOk();

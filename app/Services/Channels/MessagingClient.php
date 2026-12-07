@@ -8,6 +8,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Sends a reply on WhatsApp (Cloud API), Messenger (Send API) or TikTok (TikTok for Business), over
@@ -73,6 +74,38 @@ class MessagingClient
                 'messaging_type' => 'RESPONSE',
                 'message' => $this->messengerMessage($text, $buttonLabel, $buttonUrl),
             ])->throw()->json('message_id');
+    }
+
+    /**
+     * A reply with one quick-reply button, whose title comes back as their message when tapped.
+     * TikTok shows it on a button card: a text too long for the card's question goes first as its
+     * own message, and the card asks $question instead. That card is a shortcut only, so its
+     * failure is logged and the text still counts as sent. WhatsApp and Messenger get the text
+     * alone, and any reply carries on.
+     *
+     * @throws RequestException|ConnectionException|ChannelNotLive
+     */
+    public function sendWithQuickReply(Channel $channel, string $recipientId, string $text, string $button, string $buttonId, string $question): ?string
+    {
+        if ($channel->platform !== 'tiktok') {
+            return $this->send($channel, $recipientId, $text);
+        }
+
+        $tiktok = app(TikTokClient::class);
+
+        if (mb_strlen($text) <= TikTokClient::CARD_QUESTION_MAX) {
+            return $tiktok->sendButtonCard($channel, $recipientId, $text, $button, $buttonId);
+        }
+
+        $messageId = $tiktok->sendText($channel, $recipientId, $text);
+
+        try {
+            $tiktok->sendButtonCard($channel, $recipientId, $question, $button, $buttonId);
+        } catch (RequestException|ConnectionException $exception) {
+            Log::warning('TikTok button card not sent', ['channel_id' => $channel->id, 'error' => $exception->getMessage()]);
+        }
+
+        return $messageId;
     }
 
     /**

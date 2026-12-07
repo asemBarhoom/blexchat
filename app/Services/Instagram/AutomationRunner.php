@@ -413,7 +413,8 @@ class AutomationRunner
     /**
      * Instagram takes the message as a payload (button template, quick reply). Messenger shows the
      * button as a real one; WhatsApp and TikTok take plain text, with the button's link after the
-     * text. A quick reply chip has no equivalent there, and any reply carries on anyway.
+     * text. TikTok shows a quick reply on a button card; WhatsApp and Messenger send the text
+     * alone, and any reply carries on anyway.
      *
      * @param  array<string, mixed>  $action
      */
@@ -423,6 +424,12 @@ class AutomationRunner
 
         if (! in_array($channel->platform, MessagingClient::PLATFORMS, true)) {
             return $this->instagram->sendMessage($channel, $recipientId, $this->payload($action));
+        }
+
+        if (filled($action['quick_reply'] ?? null)) {
+            $question = Lang::get('inbox.follow_card_question', [], $channel->user->preferredLocale());
+
+            return $this->messaging->sendWithQuickReply($channel, $recipientId, $action['message'], $action['quick_reply'], self::FOLLOWED_PAYLOAD, $question);
         }
 
         return $this->messaging->sendWithButton($channel, $recipientId, $action['message'], $action['button_label'] ?? null, $this->buttonUrl($action));

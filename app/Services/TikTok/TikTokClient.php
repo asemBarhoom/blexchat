@@ -25,6 +25,9 @@ class TikTokClient
     /** How old a signed webhook may be, in seconds, before it is refused as a replay. */
     public const WEBHOOK_TOLERANCE_SECONDS = 300;
 
+    /** The question on a button card can be no longer than this. */
+    public const CARD_QUESTION_MAX = 40;
+
     /** A token this close to its end (it lasts a day) is renewed before it is used. */
     private const REFRESH_MARGIN_MINUTES = 10;
 
@@ -90,12 +93,40 @@ class TikTokClient
      */
     public function sendText(Channel $channel, string $conversationId, string $text): ?string
     {
+        return $this->sendMessage($channel, $conversationId, ['message_type' => 'TEXT', 'text' => ['body' => $text]]);
+    }
+
+    /**
+     * A Q&A button card: a question with one reply button. Tapping the button sends its title into
+     * the conversation as the person's own message. The question holds CARD_QUESTION_MAX characters,
+     * the button 20.
+     *
+     * @throws RequestException|ConnectionException
+     */
+    public function sendButtonCard(Channel $channel, string $conversationId, string $question, string $button, string $buttonId): ?string
+    {
+        return $this->sendMessage($channel, $conversationId, [
+            'message_type' => 'TEMPLATE',
+            'template' => [
+                'type' => 'QA_BUTTON_CARD',
+                'title' => $question,
+                'buttons' => [['type' => 'REPLY', 'title' => $button, 'id' => $buttonId]],
+            ],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     *
+     * @throws RequestException|ConnectionException
+     */
+    private function sendMessage(Channel $channel, string $conversationId, array $message): ?string
+    {
         $data = $this->data($this->http($this->token($channel))->post('business/message/send/', [
             'business_id' => $channel->account_id,
             'recipient_type' => 'CONVERSATION',
             'recipient' => $conversationId,
-            'message_type' => 'TEXT',
-            'text' => ['body' => $text],
+            ...$message,
         ]));
 
         return isset($data['message']['message_id']) ? (string) $data['message']['message_id'] : null;
