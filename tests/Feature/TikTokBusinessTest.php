@@ -75,25 +75,45 @@ it('sends an automation’s link at the end of the TikTok message, which has no 
     expect(Message::where('direction', 'outbound')->sole()->content)->toStartWith("Here is the price list.\n\nhttps://nourboutique.com/prices");
 });
 
-it('asks to follow first on a TikTok button card, and the tap carries on to the DM', function () {
+it('asks to follow first on a TikTok button card, again while TikTok says they do not follow, then sends the DM', function () {
     Http::fake(['business-api.tiktok.com/open_api/v1.3/business/message/send/' => Http::sequence()
         ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-1']]])
-        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-2']]])]);
+        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-2']]])
+        ->push(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-3']]])]);
     Automation::factory()->for($this->owner)->for($this->channel)->create([
         'trigger_type' => 'dm_keyword',
         'keywords' => ['price'],
         'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.']],
         'extras' => ['ask_follow' => true, 'follow_text' => 'Follow us to get the price', 'follow_button' => 'I followed ✅'],
     ]);
+    $card = fn (string $question): array => ['message_type' => 'TEMPLATE', 'template' => ['type' => 'QA_BUTTON_CARD', 'title' => $question, 'buttons' => [['type' => 'REPLY', 'title' => 'I followed ✅', 'id' => 'BLEXCHAT_FOLLOWED']]]];
 
-    ($this->webhook)('im_receive_msg', ($this->message)('What is the price?'))->assertOk();
-    // Tapping the button sends its title as their message.
-    ($this->webhook)('im_receive_msg', ($this->message)('I followed ✅', 'tt-msg-in-2'))->assertOk();
+    ($this->webhook)('im_receive_msg', [...($this->message)('What is the price?'), 'is_follower' => false])->assertOk();
+    // Tapping the button sends its title as their message, with whether they follow by then.
+    ($this->webhook)('im_receive_msg', [...($this->message)('I followed ✅', 'tt-msg-in-2'), 'is_follower' => false])->assertOk();
+    ($this->webhook)('im_receive_msg', [...($this->message)('I followed ✅', 'tt-msg-in-3'), 'is_follower' => true])->assertOk();
 
     expect(Http::recorded()->map(fn (array $sent): array => Arr::only($sent[0]->data(), ['message_type', 'template', 'text']))->all())->toBe([
-        ['message_type' => 'TEMPLATE', 'template' => ['type' => 'QA_BUTTON_CARD', 'title' => 'Follow us to get the price', 'buttons' => [['type' => 'REPLY', 'title' => 'I followed ✅', 'id' => 'BLEXCHAT_FOLLOWED']]]],
+        $card('Follow us to get the price'),
+        $card(__('inbox.follow_not_yet')),
         ['message_type' => 'TEXT', 'text' => ['body' => 'Here is the price list.']],
+    ])->and(Conversation::where('channel_id', $this->channel->id)->sole()->awaiting)->toBeNull();
+});
+
+it('sends the DM straight away to someone TikTok says already follows', function () {
+    Http::fake(['business-api.tiktok.com/open_api/v1.3/business/message/send/' => Http::response(['code' => 0, 'message' => 'OK', 'data' => ['message' => ['message_id' => 'tt-msg-out-1']]])]);
+    $automation = Automation::factory()->for($this->owner)->for($this->channel)->create([
+        'trigger_type' => 'dm_keyword',
+        'keywords' => ['price'],
+        'actions' => [['type' => 'send_dm', 'message' => 'Here is the price list.']],
+        'extras' => ['ask_follow' => true, 'follow_text' => 'Follow us to get the price', 'follow_button' => 'I followed ✅'],
     ]);
+
+    ($this->webhook)('im_receive_msg', [...($this->message)('What is the price?'), 'is_follower' => true])->assertOk();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request['text']['body'] === 'Here is the price list.');
+    expect($automation->fresh()->runs_count)->toBe(1);
 });
 
 it('sends a follow ask too long for the card first, then the card asks with the button', function (array $cardAnswer) {

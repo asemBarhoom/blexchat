@@ -105,11 +105,12 @@ class AutomationRunner
     /**
      * DM and story-reply automations answer in the conversation. One without keywords answers
      * only the first message of a conversation, so it greets people instead of repeating itself.
-     * A step an automation is waiting on comes first.
+     * A step an automation is waiting on comes first. $isFollower is whether they follow the
+     * account, where the platform says so (TikTok): a follower is not asked to follow first.
      */
-    public function forMessage(Channel $channel, Conversation $conversation, Message $message, bool $isStoryReply): void
+    public function forMessage(Channel $channel, Conversation $conversation, Message $message, bool $isStoryReply, ?bool $isFollower = null): void
     {
-        if ($this->carryOnAwaited($channel, $conversation, $message)) {
+        if ($this->carryOnAwaited($channel, $conversation, $message, $isFollower)) {
             return;
         }
 
@@ -130,7 +131,7 @@ class AutomationRunner
             return;
         }
 
-        if ($this->sendDms($channel, $conversation, $automation, mayAskToFollow: true)) {
+        if ($this->sendDms($channel, $conversation, $automation, mayAskToFollow: $isFollower !== true)) {
             $automation->recordRun();
         }
     }
@@ -332,8 +333,9 @@ class AutomationRunner
      * Their message carries on the step an automation was waiting on: a reply to "Follow us first"
      * gets the DM, a first reply after a comment gets the email question, and an email address is
      * saved on the contact. Anything else, or a stopped automation, goes to the usual matching.
+     * Where the platform says they do not follow yet (TikTok), they are asked again instead.
      */
-    private function carryOnAwaited(Channel $channel, Conversation $conversation, Message $message): bool
+    private function carryOnAwaited(Channel $channel, Conversation $conversation, Message $message, ?bool $isFollower = null): bool
     {
         $step = $conversation->awaiting;
 
@@ -346,6 +348,16 @@ class AutomationRunner
 
         if ($automation === null || ! $automation->active) {
             return false;
+        }
+
+        if ($step === 'follow' && $isFollower === false && $automation->hasExtra('ask_follow')) {
+            $notYet = Lang::get('inbox.follow_not_yet', [], $channel->user->preferredLocale());
+
+            if ($this->sendText($conversation, $automation, ['type' => 'send_dm', 'message' => $notYet, 'quick_reply' => $automation->extras['follow_button']])) {
+                $conversation->awaitReply('follow', $automation);
+            }
+
+            return true;
         }
 
         if ($step === 'follow') {

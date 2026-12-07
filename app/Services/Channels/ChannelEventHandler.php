@@ -23,8 +23,9 @@ class ChannelEventHandler
     /**
      * @param  string|null  $phone  WhatsApp's sender number, saved on the contact
      * @param  string|null  $conversationId  the platform's own conversation id where it has one (TikTok replies to it); else the sender's
+     * @param  bool|null  $isFollower  whether the sender follows the account, where the platform says so (TikTok); else null
      */
-    public function message(Channel $channel, string $senderId, string $messageId, string $text, ?string $senderName = null, ?string $phone = null, ?Carbon $sentAt = null, ?string $conversationId = null): void
+    public function message(Channel $channel, string $senderId, string $messageId, string $text, ?string $senderName = null, ?string $phone = null, ?Carbon $sentAt = null, ?string $conversationId = null, ?bool $isFollower = null): void
     {
         if ($senderId === '' || $messageId === '') {
             return;
@@ -70,7 +71,7 @@ class ChannelEventHandler
             'contact_avatar' => $conversation->contact_avatar ?? $avatar,
         ])->save();
         $conversation->increment('unread_count');
-        $this->automations->forMessage($channel, $conversation, $message, isStoryReply: false);
+        $this->automations->forMessage($channel, $conversation, $message, isStoryReply: false, isFollower: $isFollower);
     }
 
     public function comment(Channel $channel, string $commentId, string $senderId, string $text, ?string $senderName = null, ?string $postId = null): void

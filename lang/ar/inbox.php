@@ -4,6 +4,8 @@ return [
     'branding' => '⚡ أُرسلت عبر Blexchat',
     // The question on TikTok's card that carries the "Follow us first" button (40 characters at most).
     'follow_card_question' => 'هل تابعتنا؟ اضغط على الزر 👇',
+    // Sent with the button again when TikTok says they do not follow yet (40 characters at most, to fit the card).
+    'follow_not_yet' => 'لم تتابعنا بعد. تابعنا ثم اضغط الزر 👇',
     // Why an automation handed a conversation over to the owner ("Handed over to you").
     'handover' => [
         'unmatched' => 'سأل عن شيء لا تجيب عنه الأتمتة.',

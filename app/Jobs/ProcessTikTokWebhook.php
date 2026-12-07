@@ -61,6 +61,7 @@ class ProcessTikTokWebhook implements ShouldQueue
             isset($content['from']) ? (string) $content['from'] : null,
             sentAt: isset($content['timestamp']) ? Carbon::createFromTimestampMs((int) $content['timestamp']) : null,
             conversationId: (string) ($content['conversation_id'] ?? ''),
+            isFollower: is_bool($content['is_follower'] ?? null) ? $content['is_follower'] : null,
         );
     }
 
