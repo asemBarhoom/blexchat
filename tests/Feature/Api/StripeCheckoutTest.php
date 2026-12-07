@@ -105,6 +105,37 @@ describe('POST /api/v1/checkout/session', function () {
             && ! isset($request['discounts']));
     });
 
+    it('makes a new Stripe customer when the saved one was made under other keys, like test mode', function () {
+        $this->user->update(['stripe_customer_id' => 'cus_from_test_mode']);
+        Http::fake([
+            'api.stripe.com/v1/customers' => Http::response(['id' => 'cus_live_1']),
+            'api.stripe.com/v1/checkout/sessions' => Http::sequence()
+                ->push(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'customer', 'message' => "No such customer: 'cus_from_test_mode'; a similar object exists in test mode, but a live mode key was used to make this request."]], 400)
+                ->push(['id' => 'cs_live_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_live_1', 'status' => 'open']),
+        ]);
+
+        Sanctum::actingAs($this->user);
+        $this->postJson('/api/v1/checkout/session', ['plan' => 'business'])
+            ->assertCreated()
+            ->assertJsonPath('data.id', 'cs_live_1');
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.stripe.com/v1/checkout/sessions' && $request['customer'] === 'cus_live_1');
+        expect($this->user->fresh()->stripe_customer_id)->toBe('cus_live_1');
+    });
+
+    it('keeps the saved customer when Stripe refuses the payment page for another reason', function () {
+        $this->user->update(['stripe_customer_id' => 'cus_existing']);
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['error' => ['type' => 'invalid_request_error', 'code' => 'parameter_invalid_integer', 'param' => 'line_items[0][price_data][unit_amount]']], 400)]);
+
+        Sanctum::actingAs($this->user);
+        $this->postJson('/api/v1/checkout/session', ['plan' => 'business'])
+            ->assertStatus(502)
+            ->assertJsonPath('code', 'payment_provider_error');
+
+        Http::assertSentCount(1);
+        expect($this->user->fresh()->stripe_customer_id)->toBe('cus_existing');
+    });
+
     it('takes a coupon on the trial plan once it is paid for', function () {
         Subscription::factory()->for($this->user)->trialEnded()->create(['plan_id' => Plan::where('slug', 'pro')->value('id')]);
         Http::fake(stripeSessionCreated());

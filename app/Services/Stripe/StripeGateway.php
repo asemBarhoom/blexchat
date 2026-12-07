@@ -58,7 +58,18 @@ class StripeGateway implements PaymentGateway
             $params['discounts'] = [['coupon' => $stripeCoupon['id']]];
         }
 
-        $session = $this->stripe->createCheckoutSession($params);
+        try {
+            $session = $this->stripe->createCheckoutSession($params);
+        } catch (RequestException $exception) {
+            if (! self::isMissingCustomer($exception)) {
+                throw $exception;
+            }
+
+            // Saved under other keys (test mode, or another Stripe account): this account needs its own.
+            $user->update(['stripe_customer_id' => null]);
+            $params['customer'] = $this->customerFor($user);
+            $session = $this->stripe->createCheckoutSession($params);
+        }
 
         return ['id' => $session['id'], 'url' => $session['url']];
     }
@@ -99,5 +110,11 @@ class StripeGateway implements PaymentGateway
         }
 
         return $user->stripe_customer_id;
+    }
+
+    private static function isMissingCustomer(RequestException $exception): bool
+    {
+        return $exception->response->json('error.code') === 'resource_missing'
+            && $exception->response->json('error.param') === 'customer';
     }
 }
