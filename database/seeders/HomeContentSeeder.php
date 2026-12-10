@@ -139,7 +139,7 @@ class HomeContentSeeder extends Seeder
                 'lead' => 'Share your Blexchat link with your audience. When someone signs up through it and pays for a plan, you earn {terms}.',
                 'cta' => ['label' => 'Get your link', 'url' => '/signup'],
                 'steps' => [
-                    ['title' => 'Sign up', 'text' => 'Create a free Blexchat account. Your link is waiting under Referrals.'],
+                    ['title' => 'Sign up', 'text' => 'Create a free Blexchat account. Your link is waiting under Invite & earn.'],
                     ['title' => 'Share your link', 'text' => 'Put it in your bio, your stories or your DMs. A visit through it counts for {cookie_days} days.'],
                     ['title' => 'Earn', 'text' => 'When someone you sent pays for a plan, you earn {terms}.'],
                 ],
@@ -336,7 +336,7 @@ class HomeContentSeeder extends Seeder
                 'lead' => 'شارك رابط Blexchat الخاص بك مع جمهورك. عندما يسجّل أحدهم من خلاله ويدفع مقابل باقة، تربح {terms}.',
                 'cta' => ['label' => 'احصل على رابطك'],
                 'steps' => [
-                    ['title' => 'سجّل', 'text' => 'أنشئ حسابًا مجانيًا في Blexchat، وستجد رابطك في صفحة الإحالات.'],
+                    ['title' => 'سجّل', 'text' => 'أنشئ حسابًا مجانيًا في Blexchat، وستجد رابطك في «ادعُ واكسب».'],
                     ['title' => 'شارك رابطك', 'text' => 'ضعه في البايو أو القصص أو الرسائل. الزيارة من خلاله تُحسب لمدة {cookie_days} يومًا.'],
                     ['title' => 'اربح', 'text' => 'عندما يدفع أي شخص أرسلته مقابل باقة، تربح {terms}.'],
                 ],
