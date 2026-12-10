@@ -232,7 +232,7 @@ class SolutionSeeder extends Seeder
                         'comment', ['السعر'], 'السعر لو سمحتي؟ 😍',
                         'هلا والله! 👋 هذي عباية الشتاء اللي سألتِ عنها — ٢٤٩ ريال. المقاسات والطلب من هنا:',
                         'شوفي المنتج', 'nourboutique.com/winter-abaya',
-                        ['image' => 'marketing/home/creators/huda.webp', 'caption' => 'عباية الشتاء وصلت ✨ اكتبي «السعر» بالتعليقات ونرسل لك التفاصيل بالخاص', 'likes' => '١٬٢٠٤'],
+                        ['image' => 'marketing/home/scenes/winter-abaya.webp', 'caption' => 'عباية الشتاء وصلت ✨ اكتبي «السعر» بالتعليقات ونرسل لك التفاصيل بالخاص', 'likes' => '١٬٢٠٤'],
                     ),
                     $this->automation(
                         ['Offers from your stories', 'العروض من القصة'],

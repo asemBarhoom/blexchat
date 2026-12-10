@@ -42,7 +42,7 @@ it('serves a whole page shaped like the frontend', function () {
         ->assertJsonCount(3, 'data.automations')
         ->assertJsonPath('data.automations.0.trigger', ['source' => 'comment', 'words' => ['السعر']])
         ->assertJsonPath('data.automations.0.button', 'شوفي المنتج')
-        ->assertJsonPath('data.automations.0.post.image', url('storage/marketing/home/creators/huda.webp'))
+        ->assertJsonPath('data.automations.0.post.image', url('storage/marketing/home/scenes/winter-abaya.webp'))
         ->assertJsonPath('data.automations.1.post.tile', ['text' => 'خصم ٢٠٪', 'tone' => 'ink'])
         ->assertJsonMissingPath('data.automations.2.post')
         ->assertJsonMissingPath('data.automations.0.account')
